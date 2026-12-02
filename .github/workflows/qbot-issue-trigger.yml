@@ -14,7 +14,7 @@ jobs:
       - name: Forward opened issue to QBot webhook
         env:
           QBOT_WEBHOOK_URL: https://openapi.qoder.sh/api/v1/forward-connector/qbot/webhooks/b47df876-64b5-4bc6-a49d-fc8f827c3d2a
-          QBOT_WEBHOOK_TOKEN: ${{ secrets.QBOT_WEBHOOK_TOKEN }}
+          QBOT_WEBHOOK_TOKEN: ${{ secrets.QODER }}
         run: |
           set -euo pipefail
           payload=$(jq -c '{action:"opened", issue:{number:.issue.number, title:.issue.title, body:.issue.body, html_url:.issue.html_url, user:{login:.issue.user.login}}, repository:{full_name:.repository.full_name}, sender:{login:.sender.login}}' "$GITHUB_EVENT_PATH")
