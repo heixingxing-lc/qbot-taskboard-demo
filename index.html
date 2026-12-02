@@ -19,11 +19,13 @@ p { color:#6a7770; line-height:1.6; margin:6px 0; }
 .stat span { display:block; color:#78847c; font-size:13px; margin-bottom:8px; }
 .stat strong { font-size:30px; }
 .panel { background:white; border:1px solid #e1e7de; border-radius:16px; overflow:hidden; }
-form { display:flex; gap:12px; padding:24px; border-bottom:1px solid #edf0e9; }
+form { display:flex; align-items:flex-start; gap:12px; padding:24px; border-bottom:1px solid #edf0e9; }
 input,select,button { font:inherit; }
 input,select { border:1px solid #dce3d8; border-radius:8px; background:#fff; color:#24362f; padding:12px; }
 input:focus,select:focus { outline:2px solid #9ec7ae; outline-offset:1px; }
-#task-title { flex:1; min-width:300px; }
+.title-field { flex:1; min-width:300px; display:flex; flex-direction:column; gap:4px; }
+#task-title { width:100%; min-width:0; }
+.title-count { font-size:12px; color:#78847c; }
 button { cursor:pointer; border:0; border-radius:8px; padding:12px 18px; }
 .add { background:#276c50; color:white; white-space:nowrap; }
 .toolbar { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 24px; background:#fafbf8; }
@@ -54,7 +56,10 @@ footer { margin-top:22px; font-size:12px; color:#879285; line-height:1.8; }
 </section>
 <section class="panel" aria-label="任务看板">
 <form id="add-form">
-<input id="task-title" aria-label="任务标题" placeholder="添加一件要做的事…" autocomplete="off">
+<div class="title-field">
+<input id="task-title" aria-label="任务标题" aria-describedby="title-count" placeholder="添加一件要做的事…" autocomplete="off">
+<output id="title-count" class="title-count" for="task-title" role="status" aria-live="polite" aria-label="标题字数统计">已输入 0 字</output>
+</div>
 <select id="priority" aria-label="新任务优先级"><option value="高">高优先级</option><option value="中" selected>中优先级</option><option value="低">低优先级</option></select>
 <button class="add" type="submit">＋ 添加任务</button>
 </form>
@@ -63,67 +68,6 @@ footer { margin-top:22px; font-size:12px; color:#879285; line-height:1.8; }
 </section>
 <footer>演示测试项目：初始任务与 Issue 均为测试材料，非真实用户反馈。<br>当前版本故意保留若干缺陷，用于验证需求梳理、开发修复与测试验收。</footer>
 </main>
-<script>
-const tasks = [
-  { id:1, title:'整理选题资料', priority:'高', completed:false },
-  { id:2, title:'修改文章开头', priority:'高', completed:false },
-  { id:3, title:'检查录屏字幕', priority:'中', completed:true },
-  { id:4, title:'补拍手机操作画面', priority:'中', completed:false },
-  { id:5, title:'整理文件命名', priority:'低', completed:true },
-  { id:6, title:'准备发布配图', priority:'低', completed:false }
-];
-let nextId = 7;
-let activeStatus = 'all';
-let query = '';
-const list = document.querySelector('#task-list');
-function renderTasks() {
-  const visible = query
-    ? tasks.filter(task => task.title.toLowerCase().includes(query.toLowerCase()))
-    : tasks.filter(task => activeStatus === 'all' || (activeStatus === 'completed' ? task.completed : !task.completed));
-  list.replaceChildren();
-  visible.forEach(task => {
-    const row = document.createElement('li');
-    row.className = 'task' + (task.completed ? ' done' : '');
-    row.dataset.id = task.id;
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-    check.checked = task.completed;
-    check.setAttribute('aria-label', (task.completed ? '恢复待完成：' : '标记完成：') + (task.title || '空标题任务'));
-    check.addEventListener('change', () => { task.completed = check.checked; renderTasks(); });
-    const title = document.createElement('span');
-    title.className = 'title';
-    title.textContent = task.title;
-    const priority = document.createElement('span');
-    priority.className = 'priority ' + ({'高':'high','中':'medium','低':'low'}[task.priority]);
-    priority.textContent = task.priority + '优先级';
-    const status = document.createElement('span');
-    status.className = 'status';
-    status.textContent = task.completed ? '已完成' : '待完成';
-    row.append(check, title, priority, status);
-    list.append(row);
-  });
-}
-function renderSummary() {
-  document.querySelector('#total-count').textContent = tasks.length;
-  document.querySelector('#pending-count').textContent = tasks.filter(task => !task.completed).length;
-  document.querySelector('#completed-count').textContent = tasks.filter(task => task.completed).length;
-}
-document.querySelector('#add-form').addEventListener('submit', event => {
-  event.preventDefault();
-  tasks.push({id:nextId++, title:document.querySelector('#task-title').value, priority:document.querySelector('#priority').value, completed:false});
-  document.querySelector('#task-title').value = '';
-  renderTasks();
-});
-document.querySelectorAll('[data-status]').forEach(button => {
-  button.addEventListener('click', () => {
-    activeStatus = button.dataset.status;
-    document.querySelectorAll('[data-status]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    renderTasks();
-  });
-});
-document.querySelector('#search').addEventListener('input', event => { query = event.target.value; renderTasks(); });
-renderSummary();
-renderTasks();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
