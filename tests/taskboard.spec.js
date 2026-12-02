@@ -83,12 +83,13 @@ test('任务完成与恢复待完成状态在刷新后保留，计数一致', as
   await expectCounts(page, 6, 4, 2);
 });
 
+// input[type=text] 的 value sanitization 会移除 LF/CR，纯换行实际写入空串，
+// 因此单独用例断言该等价关系；混合空白用例覆盖含换行的粘贴输入。
 const whitespaceTitles = [
   { name: '半角空格', value: '   ' },
   { name: '全角空格', value: '\u3000\u3000' },
   { name: '制表符', value: '\t\t' },
-  { name: '换行', value: '\n\n' },
-  { name: '混合空白', value: ' \u3000\t\n ' }
+  { name: '混合空白（含换行，清洗后仍为纯空白）', value: ' \u3000\t\n ' }
 ];
 
 for (const { name, value } of whitespaceTitles) {
@@ -112,6 +113,49 @@ for (const { name, value } of whitespaceTitles) {
     await expectCounts(page, 6, 4, 2);
   });
 }
+
+test('换行经单行 input 清洗为空串，等价空标题且按钮与 Enter 均拒绝', async ({ page }) => {
+  await setRawTitle(page, '\n\n');
+  await expect(page.locator('#task-title')).toHaveValue('');
+
+  await page.locator('.add').click();
+  await expect(error(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(6);
+
+  await setRawTitle(page, '\n');
+  await expect(page.locator('#task-title')).toHaveValue('');
+  await page.locator('#task-title').press('Enter');
+  await expect(error(page)).toBeVisible();
+  await expect(rows(page)).toHaveCount(6);
+});
+
+const zeroWidthTitles = [
+  { name: '零宽空格 U+200B', value: '\u200B\u200B' },
+  { name: '零宽非连接符 U+200C', value: '\u200C' },
+  { name: '零宽连接符 U+200D', value: '\u200D' },
+  { name: '零宽不换行空格 U+FEFF', value: '\uFEFF' },
+  { name: '空白与零宽字符混合', value: ' \u200B\u3000\t ' }
+];
+
+for (const { name, value } of zeroWidthTitles) {
+  test(`拒绝仅含零宽字符（${name}）的标题`, async ({ page }) => {
+    await setRawTitle(page, value);
+    await page.locator('.add').click();
+
+    await expect(error(page)).toBeVisible();
+    await expect(error(page)).toHaveText('任务标题不能为空，请输入有效标题。');
+    await expect(rows(page)).toHaveCount(6);
+    await expectCounts(page, 6, 4, 2);
+  });
+}
+
+test('正常标题中的零宽连接符不会被误拒或移除', async ({ page }) => {
+  const title = '👨‍👩‍👧 家庭';
+  await addTask(page, title);
+
+  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page).last().locator('.title')).toHaveText(title);
+});
 
 test('正常标题去除首尾空白后保存，并清除错误提示', async ({ page }) => {
   await setRawTitle(page, ' \u3000写周报\t ');

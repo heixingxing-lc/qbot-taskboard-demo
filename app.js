@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'qbot-taskboard.tasks.v1';
 const PRIORITIES = ['高', '中', '低'];
+const ZERO_WIDTH_PATTERN = /[\u200B-\u200D\uFEFF]/g;
 const initialTasks = [
   { id: 1, title: '整理选题资料', priority: '高', completed: false },
   { id: 2, title: '修改文章开头', priority: '高', completed: false },
@@ -106,9 +107,15 @@ function clearError() {
   formError.hidden = true;
 }
 
+function normalizeTitle(value) {
+  const title = value.trim();
+  if (!title) return '';
+  return title.replace(ZERO_WIDTH_PATTERN, '').trim() ? title : '';
+}
+
 document.querySelector('#add-form').addEventListener('submit', event => {
   event.preventDefault();
-  const title = titleInput.value.trim();
+  const title = normalizeTitle(titleInput.value);
   if (!title) {
     showError('任务标题不能为空，请输入有效标题。');
     titleInput.focus();
